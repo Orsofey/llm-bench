@@ -75,14 +75,13 @@ class NewBenchmarkTests(unittest.TestCase):
 
             def __init__(self):
                 self.calls = 0
-                self.usage = {"requests": 0, "in": 0, "out": 0, "sec": 0.0, "errors": 0}
+                self.usage = {"requests": 0, "in": 0, "out": 0, "errors": 0}
 
             def chat(self, prompt, max_tokens=None):
                 self.calls += 1
                 self.usage["requests"] += 1
                 self.usage["in"] += 100
                 self.usage["out"] += 50
-                self.usage["sec"] += 1.0
                 return {"text": html if self.calls == 1 else '{"score":90,"reason":"ok"}', "in": 100, "out": 50, "sec": 1.0, "served_model": "mock"}
 
         with tempfile.TemporaryDirectory() as d:
@@ -91,7 +90,28 @@ class NewBenchmarkTests(unittest.TestCase):
         self.assertEqual(result["requests"], 2)
         self.assertEqual(result["in"], 200)
         self.assertEqual(result["out"], 100)
+        self.assertGreaterEqual(result["sec"], 0.0)
         self.assertAlmostEqual(result["score"], 0.93, places=2)
+
+    def test_response_without_sec_is_supported(self):
+        import bench
+
+        class Client:
+            def __init__(self):
+                self.usage = {"requests": 0, "in": 0, "out": 0, "sec": 0.0, "errors": 0}
+
+            def chat(self, prompt, max_tokens=None):
+                self.usage["requests"] += 1
+                self.usage["in"] += 1
+                self.usage["out"] += 1
+                self.usage["sec"] += 0.5
+                return {"text": "ok", "in": 1, "out": 1, "served_model": "mock"}
+
+        task = {"id": "no_sec", "cat": "test", "prompt": "test", "check": lambda text: (1.0, "ok")}
+        result = bench.run_task(Client(), task, 1)
+        self.assertEqual(result["score"], 1.0)
+        self.assertEqual(result["sec"], 0.0)
+        self.assertEqual(result["notes"], ["ok"])
 
     def test_new_tasks_build(self):
         import tempfile

@@ -872,7 +872,7 @@ def health(cl):
         h["models_error"] = str(e)[:200]
     try:
         r = cl.chat(FINGERPRINT, max_tokens=64)
-        h.update(key_ok=True, ping_sec=r["sec"], fingerprint_in_tokens=r["in"], usage_reported=r["in"] is not None,
+        h.update(key_ok=True, ping_sec=r.get("sec", 0.0), fingerprint_in_tokens=r["in"], usage_reported=r["in"] is not None,
                  served_model=r["served_model"])
     except Exception as e:
         h.update(key_ok=False, error=explain(e, cl.base))
@@ -880,8 +880,8 @@ def health(cl):
     try:
         r = cl.chat("Напиши 25 нумерованных строк, в каждой одно предложение о космосе.", max_tokens=1500)
         if r["out"]:
-            h["tok_per_sec"] = round(r["out"] / max(r["sec"], 0.01), 1)
-        h["gen_sec"] = r["sec"]
+            h["tok_per_sec"] = round(r["out"] / max(r.get("sec", 0.0) or 0.01, 0.01), 1)
+        h["gen_sec"] = r.get("sec", 0.0)
     except Exception as e:
         h["throughput_error"] = str(e)[:200]
     try:
@@ -900,12 +900,14 @@ def run_task(cl, task, repeat, emit=None):
     for _ in range(repeat):
         if task.get("driver"):
             before = dict(cl.usage)
+            started = time.monotonic()
             try:
                 sc, note = task["driver"](cl, emit or (lambda ev: None))
             except Exception as e:
-                sc, note = 0.0, f"ошибка: {str(e)[:150]}"
-            for key in usage:
-                usage[key] += cl.usage[key] - before[key]
+                sc, note = 0.0, f"{type(e).__name__}: {str(e)[:150]}"
+            for key in ("in", "out", "requests"):
+                usage[key] += cl.usage.get(key, 0) - before.get(key, 0)
+            usage["sec"] += time.monotonic() - started
             scores.append(float(sc))
             notes.append(note)
             continue
@@ -915,9 +917,9 @@ def run_task(cl, task, repeat, emit=None):
             sc, note = task["check"](r["text"])
             usage["in"] += r["in"] or 0
             usage["out"] += r["out"] or 0
-            usage["sec"] += r["sec"]
+            usage["sec"] += r.get("sec", 0.0) or 0.0
         except Exception as e:
-            sc, note = 0.0, f"ошибка: {str(e)[:150]}"
+            sc, note = 0.0, f"{type(e).__name__}: {str(e)[:150]}"
         scores.append(float(sc))
         notes.append(note)
     return {"id": task["id"], "cat": task["cat"], "score": round(sum(scores) / len(scores), 3),

@@ -46,6 +46,8 @@ class CoreTests(unittest.TestCase):
     def test_local_server(self):
         with tempfile.TemporaryDirectory() as d:
             old_results = app.RESULTS
+            old_builtin_refs = app.verify.builtin_refs
+            app.verify.builtin_refs = lambda: []
             app.RESULTS = Path(d) / "results"
             srv = app.create_server(0)
             thread = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -58,7 +60,7 @@ class CoreTests(unittest.TestCase):
                     html = response.read().decode("utf-8")
                 with urllib.request.urlopen(base + "/api/public/status", timeout=5) as response:
                     public = json.load(response)
-                self.assertEqual(env["version"], "1.3.0")
+                self.assertEqual(env["version"], "1.3.1")
                 self.assertIn("AI model intelligence", html)
                 self.assertIn("Orsofey", html)
                 self.assertEqual(public["total"], 123)
@@ -67,6 +69,7 @@ class CoreTests(unittest.TestCase):
                 srv.shutdown()
                 srv.server_close()
                 app.RESULTS = old_results
+                app.verify.builtin_refs = old_builtin_refs
 
 
 if __name__ == "__main__":

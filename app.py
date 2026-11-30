@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Локальный веб-интерфейс LLM Bench: python app.py → http://127.0.0.1:8787"""
-import json, os, shutil, sys, threading, time, uuid, webbrowser
+import json, os, shutil, sys, threading, time, traceback, uuid, webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -29,7 +29,7 @@ def env_info():
             "ffmpeg": bool(bench.FFMPEG and bench.FFPROBE),
             "categories": sorted({t["cat"] for t in bench.TASKS} | {"context"}),
             "tiktoken": bool(verify.builtin_refs()), "platform": PLATFORM,
-            "supports_cli": PLATFORM != "android", "version": "1.3.0"}
+            "supports_cli": PLATFORM != "android", "version": "1.3.1"}
 
 
 def check_key(cfg):
@@ -49,7 +49,7 @@ def check_key(cfg):
     if cfg.get("model") or cfg["provider"] in bench.CLI_PROVIDERS:
         try:
             r = cl.chat("Ответь одним словом: ok", max_tokens=32)
-            res.update(ok=True, ping_sec=r["sec"], reply=r["text"][:60], served_model=r["served_model"])
+            res.update(ok=True, ping_sec=r.get("sec", 0.0), reply=r["text"][:60], served_model=r["served_model"])
         except Exception as e:
             res.update(ok=False, error=bench.explain(e, cl.base))
     else:
@@ -71,8 +71,14 @@ def start_run(cfg):
             fn = bench.run_benchmark({**cfg, "out": str(RESULTS)}, emit, run["cancel"])
             run["status"] = "done" if fn else "error"
         except Exception as e:
-            emit({"type": "error", "message": str(e)[:400]})
+            emit({"type": "error", "message": str(e)[:400], "error_type": type(e).__name__})
             run["status"] = "error"
+            try:
+                with (DATA_DIR / "errors.log").open("a", encoding="utf-8") as log:
+                    log.write(f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
+                    log.write(traceback.format_exc())
+            except Exception:
+                pass
 
     threading.Thread(target=worker, daemon=True).start()
     return rid

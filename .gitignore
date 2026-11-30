@@ -1,4 +1,5 @@
 results/
+errors.log
 data_cache/
 public_cache/
 catalog_cache/
