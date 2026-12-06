@@ -72,6 +72,92 @@ class NetworkDiagnosticsTests(unittest.TestCase):
         self.assertEqual(cfg["base_url"], "https://api.example.com/v1")
         self.assertTrue(all(b.startswith("https://") for b in seen))
 
+    def test_proxy_bypass_list_is_respected(self):
+        proxies = {"https": "127.0.0.1:10809", "no": "localhost, ::1"}
+        with patch.object(bench.urllib.request, "getproxies", return_value=proxies):
+            self.assertEqual(bench.proxy_for("https://api.example.com/v1"), "127.0.0.1:10809")
+            self.assertIsNone(bench.proxy_for("https://localhost:8787/v1"))
+            self.assertIsNone(bench.proxy_for("https://[::1]:8787/v1"))
+
+    def test_client_retries_directly_when_proxy_breaks_tls(self):
+        # ровно случай из жизни: системный прокси рвёт TLS, напрямую сервис отвечает
+        calls = []
+
+        def fake_send(self, method, url, headers, data, direct=False):
+            calls.append(direct)
+            if direct:
+                return {"data": [{"id": "demo-model"}]}
+            raise urllib.error.URLError(ssl.SSLError("EOF occurred in violation of protocol"))
+
+        with patch.object(bench, "proxy_for", return_value="127.0.0.1:10809"), patch.object(bench.Client, "_send", fake_send):
+            cl = bench.Client("openai", "https://api.example.com/v1", "sk-test", None, retries=0)
+            self.assertEqual(cl.models(), ["demo-model"])
+        self.assertEqual(calls, [False, True])
+        self.assertTrue(cl.direct)
+        self.assertEqual(cl.proxy_note, "127.0.0.1:10809")
+
+    def test_direct_retry_builds_fresh_request(self):
+        # ProxyHandler переписывает req.host на адрес прокси, поэтому повторная попытка
+        # обязана создавать новый Request — иначе «прямой» запрос снова уйдёт в прокси
+        class Resp:
+            def __init__(self, payload):
+                self.payload = payload
+
+            def read(self):
+                return self.payload
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        class FakeOpener:
+            def __init__(self, host_seen):
+                self.host_seen = host_seen
+
+            def open(self, req, timeout=None):
+                self.host_seen.append(req.host)
+                return Resp(b'{"data": [{"id": "demo-model"}]}')
+
+        host_seen = []
+
+        def poisoned_urlopen(req, timeout=None):
+            # так ведёт себя urllib с системным прокси: адрес хоста подменяется адресом прокси
+            req.host = "127.0.0.1:10809"
+            raise urllib.error.URLError(ssl.SSLError("EOF occurred in violation of protocol"))
+
+        with patch.object(bench, "proxy_for", return_value="127.0.0.1:10809"), \
+                patch.object(bench.urllib.request, "urlopen", poisoned_urlopen), \
+                patch.object(bench.urllib.request, "build_opener", lambda *a: FakeOpener(host_seen)):
+            cl = bench.Client("openai", "https://api.example.com/v1", "sk-test", None, retries=0)
+            self.assertEqual(cl.models(), ["demo-model"])
+        self.assertEqual(host_seen, ["api.example.com"])
+
+    def test_net_error_names_both_paths_when_direct_also_fails(self):
+        def fake_send(self, method, url, headers, data, direct=False):
+            raise urllib.error.URLError(ssl.SSLError("EOF occurred in violation of protocol"))
+
+        with patch.object(bench, "proxy_for", return_value="127.0.0.1:10809"), patch.object(bench.Client, "_send", fake_send):
+            cl = bench.Client("openai", "https://api.example.com/v1", "sk-test", None, retries=0)
+            with self.assertRaises(bench.NetError) as ctx:
+                cl.models()
+        self.assertIn("и через прокси 127.0.0.1:10809", str(ctx.exception.body))
+
+    def test_detect_skips_host_precheck_when_proxy_configured(self):
+        seen = []
+
+        def fake_models(self):
+            seen.append(self.base)
+            return ["demo-model"]
+
+        with patch.object(bench, "proxy_for", return_value="127.0.0.1:10809"), \
+                patch.object(bench, "reachability", side_effect=AssertionError("проверка хоста не должна мешать при прокси")), \
+                patch.object(bench.Client, "models", fake_models):
+            cfg, _ = bench.detect("https://api.example.com/v1", "sk-test", None, timeout=3)
+        self.assertIsNotNone(cfg)
+        self.assertEqual(seen, ["https://api.example.com/v1"])
+
 
 if __name__ == "__main__":
     unittest.main()

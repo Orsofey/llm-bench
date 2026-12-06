@@ -60,6 +60,22 @@ def net_reason(err, url=""):
     return f"{host}: {str(r)[:120]}"
 
 
+def proxy_for(url):
+    """Прокси, через который urllib пойдёт на этот адрес: переменные окружения и настройки Windows.
+    None — идём напрямую (в том числе если хост в списке исключений)."""
+    try:
+        proxies = urllib.request.getproxies()
+    except Exception:
+        return None
+    u = urllib.parse.urlparse(url if "://" in url else "https://" + url)
+    host = (u.hostname or "").lower()
+    bypass = [p.strip().lower() for p in (proxies.get("no") or "").split(",") if p.strip()]
+    if host and any(host == b or host.endswith("." + b) or b == "*" for b in bypass):
+        return None
+    scheme = (u.scheme or "https").lower()
+    return proxies.get(scheme) or proxies.get("all") or None
+
+
 def reachability(base_url, timeout=10):
     """Быстрая проверка TCP (и TLS) до хоста из адреса API. None — хост отвечает, иначе текст причины.
     Перебирает все адреса (IPv4 первыми) с коротким таймаутом на каждый: зависший IPv6-маршрут
@@ -141,8 +157,10 @@ def detect(base_url, key, model=None, timeout=30):
     bases = [base] if base.endswith("/v1") else [base, base + "/v1"]
     variants = [("openai", b, "bearer") for b in bases] + [("anthropic", base, "x-api-key"), ("anthropic", base, "bearer")]
     host = urllib.parse.urlparse(base).hostname or base
-    # сначала проверяем сам хост: иначе перебор протоколов прячет причину за общим «недоступен»
-    down = reachability(base, min(timeout, 10))
+    # сначала проверяем сам хост: иначе перебор протоколов прячет причину за общим «недоступен»;
+    # при настроенном прокси проверка не показательна — соединение может идти через него
+    proxy = proxy_for(base)
+    down = None if proxy else reachability(base, min(timeout, 10))
     if down:
         return None, [{"variant": f"{host} — хост не отвечает", "error":
                        f"не удалось соединиться: {down}. Проверьте адрес API, интернет или VPN"}]
@@ -179,6 +197,8 @@ class Client:
         self.auth = auth or ("x-api-key" if provider == "anthropic" else "bearer")
         self.usage = {"requests": 0, "in": 0, "out": 0, "errors": 0}
         self.on_usage = None
+        self.direct = False      # True — запросы идут мимо системного прокси
+        self.proxy_note = None   # прокси, который пришлось обойти
         self._lock = threading.Lock()
         if provider in CLI_PROVIDERS:
             self.base = f"{CLI_PROVIDERS[provider]} CLI (подписка)"
@@ -187,24 +207,45 @@ class Client:
         else:
             self.base = (base_url or "https://api.openai.com/v1").rstrip("/")
 
+    def _send(self, method, url, headers, data, direct=False):
+        # Request создаётся заново на каждую попытку: ProxyHandler переписывает req.host на адрес прокси,
+        # и повторное использование того же объекта увело бы «прямой» запрос обратно в прокси
+        req = urllib.request.Request(url, data, {**headers, "Content-Type": "application/json"}, method=method)
+        if direct:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(req, timeout=self.timeout) as r:
+                raw = r.read()
+        else:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                raw = r.read()
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            raise ApiError(-1, "ответ не JSON (похоже, это не адрес API): " + raw[:150].decode(errors="replace"))
+
     def _req(self, method, url, headers, body=None):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(url, data, {**headers, "Content-Type": "application/json"}, method=method)
+        proxy = None if self.direct else proxy_for(url)
+        net_errors = (urllib.error.URLError, TimeoutError, ConnectionError, socket.gaierror, ssl.SSLError)
         for attempt in range(self.retries + 1):
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                    raw = r.read()
-                try:
-                    return json.loads(raw)
-                except json.JSONDecodeError:
-                    raise ApiError(-1, "ответ не JSON (похоже, это не адрес API): " + raw[:150].decode(errors="replace"))
+                return self._send(method, url, headers, data, self.direct)
             except urllib.error.HTTPError as e:
                 txt = e.read().decode(errors="replace")[:800]
                 if e.code in (429, 500, 502, 503, 529) and attempt < self.retries:
                     time.sleep(2 ** attempt * 3)
                     continue
                 raise ApiError(e.code, txt)
-            except (urllib.error.URLError, TimeoutError, ConnectionError, socket.gaierror, ssl.SSLError) as e:
+            except net_errors as e:
+                # системный прокси часто и есть причина обрыва TLS — пробуем напрямую, прежде чем сдаваться
+                if proxy:
+                    self.direct, self.proxy_note = True, proxy
+                    try:
+                        return self._send(method, url, headers, data, True)
+                    except urllib.error.HTTPError as h:
+                        raise ApiError(h.code, h.read().decode(errors="replace")[:800])
+                    except net_errors as d:
+                        raise NetError(f"{net_reason(d, url)} (и через прокси {proxy}, и напрямую)", url)
                 if attempt < self.retries:
                     time.sleep(2 ** attempt * 3)
                     continue

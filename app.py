@@ -29,7 +29,7 @@ def env_info():
             "ffmpeg": bool(bench.FFMPEG and bench.FFPROBE),
             "categories": sorted({t["cat"] for t in bench.TASKS} | {"context"}),
             "tiktoken": bool(verify.builtin_refs()), "platform": PLATFORM,
-            "supports_cli": PLATFORM != "android", "version": "1.3.2"}
+            "supports_cli": PLATFORM != "android", "version": "1.3.3"}
 
 
 def check_key(cfg):
@@ -52,6 +52,8 @@ def check_key(cfg):
         res["models"] = cl.models()
     except Exception as e:
         res["models_error"] = bench.explain(e, cl.base)
+    if cl.proxy_note:
+        res["note"] = f"системный прокси {cl.proxy_note} обрывал соединение — запросы к сервису идут напрямую"
     if cfg.get("model") or cfg["provider"] in bench.CLI_PROVIDERS:
         try:
             r = cl.chat("Ответь одним словом: ok", max_tokens=32)

@@ -851,6 +851,7 @@ async function doCheck(quiet){
       parts.push(uniq.length === 1 ? uniq[0] : "перепробовал варианты:\n" + r.tries.map(t => `• ${t.variant} — ${t.error}`).join("\n"));
     }
     if (r.ok === true && r.ping_sec != null) parts.push(`${c.model} отвечает за ${r.ping_sec} с` + (r.served_model && r.served_model !== c.model ? ` · сервер называет модель: ${r.served_model}` : ""));
+    if (r.note) parts.push(r.note);
     if (r.ok === false && !r.tries?.length) parts.push(r.error || r.models_error || "ошибка");
     else if (!r.models && r.models_error && r.ping_sec == null) parts.push(r.models_error);
     if (r.ok && !c.model) parts.push(r.models?.length ? "ключ работает — выберите модель из списка ниже" : "ключ работает, но сервис не отдаёт список моделей — впишите название вручную");
