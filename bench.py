@@ -10,8 +10,8 @@ LLM-бенчмарк: проверка ключа/провайдера + кач�
   python bench.py --provider openai --base-url https://openrouter.ai/api/v1 --key ... --model anthropic/claude-sonnet-4.5 --tag reseller
   python bench.py --compare results/*.json
 """
-import argparse, json, os, re, random, shlex, shutil, subprocess, sys, tempfile, threading, time
-import urllib.request, urllib.error
+import argparse, json, os, re, random, shlex, shutil, socket, ssl, subprocess, sys, tempfile, threading, time
+import urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -21,6 +21,79 @@ class ApiError(Exception):
     def __init__(self, code, body):
         super().__init__(f"HTTP {code}: {body}")
         self.code, self.body = code, body
+
+
+class NetError(ApiError):
+    """Соединение не состоялось (код 0, как и раньше), но с разобранной причиной: DNS, таймаут, TLS, отказ."""
+
+    def __init__(self, reason, url=""):
+        super().__init__(0, reason)
+        self.url, self.host = url, host_of(url)
+
+
+def host_of(url):
+    try:
+        return urllib.parse.urlparse(url if "://" in url else "https://" + url).netloc
+    except Exception:
+        return ""
+
+
+def net_reason(err, url=""):
+    """Переводит сетевую ошибку в конкретную причину, а не в общее «недоступен»."""
+    r = getattr(err, "reason", err)
+    host = host_of(url) or "хост"
+    if isinstance(r, socket.gaierror):
+        return f"имя {host} не разрешается (DNS: нет сети или неверный адрес)"
+    if isinstance(r, ssl.SSLCertVerificationError):
+        return f"сертификат {host} не прошёл проверку ({str(r)[:90]}) — обычно прокси, VPN или самоподписанный серт"
+    if isinstance(r, ssl.SSLError):
+        return f"ошибка TLS при подключении к {host}: {str(r)[:90]}"
+    if isinstance(r, (socket.timeout, TimeoutError)):
+        return (f"{host} не ответил вовремя (таймаут) — сервер выключен, порт закрыт или блокирует запросы; "
+                f"частая причина — маршрут IPv6 или VPN")
+    if isinstance(r, ConnectionRefusedError):
+        return f"{host} отклонил соединение: порт закрыт или сервер не запущен"
+    if isinstance(r, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
+        return f"{host} сбросил соединение — файрвол, VPN или прокси рвут поток"
+    if isinstance(r, OSError) and getattr(r, "errno", None) in (10051, 10065, 101, 113):
+        return f"нет маршрута до {host} — проверьте VPN и сетевые настройки"
+    return f"{host}: {str(r)[:120]}"
+
+
+def reachability(base_url, timeout=10):
+    """Быстрая проверка TCP (и TLS) до хоста из адреса API. None — хост отвечает, иначе текст причины.
+    Перебирает все адреса (IPv4 первыми) с коротким таймаутом на каждый: зависший IPv6-маршрут
+    не должен выглядеть как «сервер недоступен»."""
+    u = urllib.parse.urlparse(base_url if "://" in base_url else "https://" + base_url)
+    host = u.hostname
+    if not host:
+        return "в адресе API нет имени хоста"
+    port = u.port or (443 if u.scheme == "https" else 80)
+    try:
+        addrs = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except Exception as e:
+        return net_reason(e, base_url)
+    addrs.sort(key=lambda a: 0 if a[0] == socket.AF_INET else 1)
+    deadline, last = time.time() + timeout, None
+    for family, stype, proto, _, sockaddr in addrs:
+        left = deadline - time.time()
+        if left <= 0.5:
+            break
+        s = socket.socket(family, stype, proto)
+        s.settimeout(min(left, 4))
+        try:
+            s.connect(sockaddr)
+            if u.scheme == "https":
+                s = ssl.create_default_context().wrap_socket(s, server_hostname=host)
+            return None
+        except Exception as e:
+            last = e
+        finally:
+            try:
+                s.close()
+            except Exception:
+                pass
+    return net_reason(last, base_url) if last else f"{host} не ответил вовремя (таймаут)"
 
 
 CLI_PROVIDERS = {"claude-cli": "claude", "codex-cli": "codex"}
@@ -45,7 +118,12 @@ def explain(err, base=""):
         return "Не найдено (404): неверный адрес API или название модели." + srv
     if code == 429:
         return "Слишком много запросов (429): лимит ключа, попробуйте позже или уменьшите «Параллельно»."
+    if isinstance(err, NetError):
+        return f"Не удалось соединиться с {err.host or 'сервером'}: {err.body}."
     if code == 0:
+        # сюда попадают и ошибки CLI (нет исполняемого файла, таймаут) — их текст информативнее общего «недоступен»
+        if body.strip():
+            return body
         return "Сервер недоступен: проверьте адрес API, интернет или VPN."
     if code == -1:
         return body
@@ -55,12 +133,20 @@ def explain(err, base=""):
 def detect(base_url, key, model=None, timeout=30):
     """Подбирает протокол для неизвестного сервиса: OpenAI-совместимый или Anthropic-совместимый,
     авторизация Bearer или x-api-key, с /v1 и без. Возвращает (cfg|None, попытки)."""
-    base = (base_url or "").rstrip("/")
+    base = (base_url or "").strip().rstrip("/")
     if not base:
         return None, [{"variant": "—", "error": "Укажите адрес API сервиса, который выдал ключ"}]
+    if not re.match(r"^https?://", base):
+        base = "https://" + base
     bases = [base] if base.endswith("/v1") else [base, base + "/v1"]
     variants = [("openai", b, "bearer") for b in bases] + [("anthropic", base, "x-api-key"), ("anthropic", base, "bearer")]
-    tries = []
+    host = urllib.parse.urlparse(base).hostname or base
+    # сначала проверяем сам хост: иначе перебор протоколов прячет причину за общим «недоступен»
+    down = reachability(base, min(timeout, 10))
+    if down:
+        return None, [{"variant": f"{host} — хост не отвечает", "error":
+                       f"не удалось соединиться: {down}. Проверьте адрес API, интернет или VPN"}]
+    tries, conn_fail = [], 0
     for prov, b, auth in variants:
         cl = Client(prov, b, key, model, 32, timeout, auth=auth, retries=0)
         name = f"{'OpenAI' if prov == 'openai' else 'Anthropic'}-совместимый, {auth}, {cl.base}"
@@ -79,8 +165,10 @@ def detect(base_url, key, model=None, timeout=30):
             return {"provider": prov, "base_url": cl.base, "auth": auth, "variant": name}, tries
         except Exception as e:
             tries.append({"variant": name, "error": explain(e, cl.base)})
-            if getattr(e, "code", None) == 0 and prov == "openai" and b == base:
-                break  # хост недоступен — другие варианты тоже не ответят
+            if isinstance(e, NetError):
+                conn_fail += 1
+                if conn_fail >= 2:  # хост явно нестабилен — дальше перебирать бессмысленно
+                    break
     return None, tries
 
 
@@ -116,11 +204,11 @@ class Client:
                     time.sleep(2 ** attempt * 3)
                     continue
                 raise ApiError(e.code, txt)
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            except (urllib.error.URLError, TimeoutError, ConnectionError, socket.gaierror, ssl.SSLError) as e:
                 if attempt < self.retries:
                     time.sleep(2 ** attempt * 3)
                     continue
-                raise ApiError(0, str(e))
+                raise NetError(net_reason(e, url), url)
 
     def _headers(self):
         h = {"x-api-key": self.key} if self.auth == "x-api-key" else {"Authorization": f"Bearer {self.key}"}
@@ -960,7 +1048,11 @@ def run_benchmark(cfg, emit=lambda ev: None, cancel=None):
     if cfg["provider"] == "auto":
         found, tries = detect(cfg.get("base_url"), cfg.get("key"), cfg.get("model"))
         if not found:
-            emit({"type": "error", "message": "Не удалось подобрать протокол. " + "; ".join(t["error"] for t in tries[-2:])})
+            uniq = []
+            for t in tries:
+                if t["error"] not in uniq:
+                    uniq.append(t["error"])
+            emit({"type": "error", "message": "Не удалось подобрать протокол. " + "; ".join(uniq[:2])})
             return None
         cfg = {**cfg, **found}
     cl = Client(cfg["provider"], cfg.get("base_url"), cfg.get("key"), cfg.get("model"),

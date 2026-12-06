@@ -29,7 +29,7 @@ def env_info():
             "ffmpeg": bool(bench.FFMPEG and bench.FFPROBE),
             "categories": sorted({t["cat"] for t in bench.TASKS} | {"context"}),
             "tiktoken": bool(verify.builtin_refs()), "platform": PLATFORM,
-            "supports_cli": PLATFORM != "android", "version": "1.3.1"}
+            "supports_cli": PLATFORM != "android", "version": "1.3.2"}
 
 
 def check_key(cfg):
@@ -38,7 +38,13 @@ def check_key(cfg):
         found, tries = bench.detect(cfg.get("base_url"), cfg.get("key"), cfg.get("model"))
         res["tries"] = tries
         if not found:
-            return {**res, "ok": False, "error": "Не удалось подобрать протокол"}
+            uniq = []
+            for t in tries:
+                if t["error"] not in uniq:
+                    uniq.append(t["error"])
+            # один и тот же сбой по всем вариантам — показываем его; разные ответы сервера остаются списком
+            error = "Не удалось подобрать протокол" + (f": {uniq[0]}" if len(uniq) == 1 else "")
+            return {**res, "ok": False, "error": error}
         res["detected"] = found
         cfg = {**cfg, **found}
     cl = bench.Client(cfg["provider"], cfg.get("base_url"), cfg.get("key"), cfg.get("model"), 64, 60, auth=cfg.get("auth"), retries=0)

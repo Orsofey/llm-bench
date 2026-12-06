@@ -60,7 +60,7 @@ class CoreTests(unittest.TestCase):
                     html = response.read().decode("utf-8")
                 with urllib.request.urlopen(base + "/api/public/status", timeout=5) as response:
                     public = json.load(response)
-                self.assertEqual(env["version"], "1.3.1")
+                self.assertEqual(env["version"], "1.3.2")
                 self.assertIn("AI model intelligence", html)
                 self.assertIn("Orsofey", html)
                 self.assertEqual(public["total"], 123)

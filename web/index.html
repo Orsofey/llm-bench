@@ -846,15 +846,18 @@ async function doCheck(quiet){
     renderModels();
     const parts = [];
     if (r.detected) parts.push(`протокол: ${r.detected.variant}`);
-    if (!r.detected && r.tries?.length) parts.push("перепробовал варианты:\n" + r.tries.map(t => `• ${t.variant} — ${t.error}`).join("\n"));
+    if (!r.detected && r.tries?.length) {
+      const uniq = [...new Set(r.tries.map(t => t.error))];
+      parts.push(uniq.length === 1 ? uniq[0] : "перепробовал варианты:\n" + r.tries.map(t => `• ${t.variant} — ${t.error}`).join("\n"));
+    }
     if (r.ok === true && r.ping_sec != null) parts.push(`${c.model} отвечает за ${r.ping_sec} с` + (r.served_model && r.served_model !== c.model ? ` · сервер называет модель: ${r.served_model}` : ""));
-    if (r.ok === false) parts.push(r.error || r.models_error || "ошибка");
+    if (r.ok === false && !r.tries?.length) parts.push(r.error || r.models_error || "ошибка");
     else if (!r.models && r.models_error && r.ping_sec == null) parts.push(r.models_error);
     if (r.ok && !c.model) parts.push(r.models?.length ? "ключ работает — выберите модель из списка ниже" : "ключ работает, но сервис не отдаёт список моделей — впишите название вручную");
     if (r.ok && c.model && !r.models && r.models_error) parts.push("список моделей сервис не отдаёт");
     m.className = "msg " + (r.ok ? "ok" : "bad");
     m.textContent = (r.ok ? "✓ " : "✗ ") + (parts.join("\n") || (r.ok ? "ключ работает" : "не удалось"));
-  } catch (e) { m.className = "msg bad"; m.textContent = "Сервер недоступен"; }
+  } catch (e) { m.className = "msg bad"; m.textContent = "Локальный сервер приложения не ответил" + (e?.message ? `: ${e.message}` : " — перезапустите LLM Bench"); }
   checking = false; $("#checkBtn").disabled = false;
 }
 $("#checkBtn").onclick = () => doCheck(false);
