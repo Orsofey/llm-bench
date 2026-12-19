@@ -16,6 +16,7 @@ PyInstaller.__main__.run([
     f"--version-file={ROOT / 'assets' / 'version_info.txt'}",
     f"--add-data={ROOT / 'web'};web",
     f"--add-data={ROOT / 'public_data'};public_data",
+    "--collect-data=dubias_local",
     "--collect-submodules=webview.platforms",
     f"--distpath={ROOT / 'dist'}",
     f"--workpath={ROOT / 'build' / 'windows'}",

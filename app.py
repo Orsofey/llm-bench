@@ -9,6 +9,7 @@ import bench
 import verify
 import public_bench
 import model_catalog
+import spend
 
 ROOT = Path(os.environ.get("LLM_BENCH_ROOT", str(Path(__file__).parent))).resolve()
 PLATFORM = os.environ.get("LLM_BENCH_PLATFORM", "desktop")
@@ -21,6 +22,19 @@ else:
 RESULTS = DATA_DIR / "results"
 PORT = int(os.environ.get("LLM_BENCH_PORT", 8787))
 RUNS = {}  # id -> {"events": [], "status": "running|done|error", "cancel": Event}
+SPEND_CACHE = {"data": None, "at": 0.0}
+SPEND_TTL = 60.0  # логи большие — перечитываем не чаще раза в минуту
+
+
+def spend_report(refresh=False):
+    """Отчёт о расходе с коротким кешем: сканирование логов небыстрое."""
+    now = time.time()
+    if not refresh and SPEND_CACHE["data"] is not None and now - SPEND_CACHE["at"] < SPEND_TTL:
+        return SPEND_CACHE["data"]
+    data = spend.report(RESULTS)
+    SPEND_CACHE["data"] = data
+    SPEND_CACHE["at"] = now
+    return data
 
 
 def env_info():
@@ -29,7 +43,7 @@ def env_info():
             "ffmpeg": bool(bench.FFMPEG and bench.FFPROBE),
             "categories": sorted({t["cat"] for t in bench.TASKS} | {"context"}),
             "tiktoken": bool(verify.builtin_refs()), "platform": PLATFORM,
-            "supports_cli": PLATFORM != "android", "version": "1.3.3"}
+            "supports_cli": PLATFORM != "android", "version": "1.3.4"}
 
 
 def check_key(cfg):
@@ -172,6 +186,11 @@ class H(BaseHTTPRequestHandler):
             self._json({"status": run["status"], "events": run["events"][since:], "next": len(run["events"])})
         elif u.path == "/api/results":
             self._json(list_results())
+        elif u.path == "/api/spend":
+            try:
+                self._json(spend_report(refresh=q.get("refresh") == "1"))
+            except Exception as e:
+                self._json({"error": str(e)[:300]}, 500)
         elif u.path == "/api/catalog":
             self._json(model_catalog.catalog(RESULTS, force=q.get("refresh") == "1"))
         elif u.path == "/api/public/status":
@@ -192,7 +211,10 @@ class H(BaseHTTPRequestHandler):
         if not self._local_only():
             return
         u, body = urlparse(self.path), self._body()
-        if u.path == "/api/check":
+        if u.path == "/api/diagnostics":
+            from diagnostics import run
+            self._json(run(body))
+        elif u.path == "/api/check":
             self._json(check_key(body))
         elif u.path == "/api/run":
             self._json({"id": start_run(body)})

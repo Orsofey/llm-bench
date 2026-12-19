@@ -1,3 +1,4 @@
 pyinstaller>=6.10,<7
 pywebview>=6,<7
 Pillow>=13,<14
+numpy>=1.26,<3

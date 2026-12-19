@@ -33,7 +33,13 @@ def smoke_test(path):
         python_score, python_note = app.bench.run_py(
             "def twice(x):\n    return x * 2\n", ["twice(4)==8", "twice('a')=='aa'"], timeout=5,
         )
-        result = {"ok": "LLM Bench" in html and env.get("version") == "1.3.3" and python_score == 1.0
+        import diagnostics
+        import dubias_local as sdk
+        _, scorer = sdk._read_dir(Path(sdk.__file__).parent)
+        count = len(scorer.models)
+        probes = sdk.generate_challenges()
+        result = {"dubias_models": count, "ok": count == 84 and len(probes) == 3
+                          and 'id="tab-diag"' in html and callable(diagnostics.run) and "LLM Bench" in html and env.get("version") == "1.3.4" and python_score == 1.0
                           and public.get("total") == 123 and public.get("cached", 0) >= 3,
                   "port": srv.server_address[1], "platform": env.get("platform"),
                   "html_bytes": len(html.encode("utf-8")), "python_tests": python_note,
@@ -57,7 +63,7 @@ def main():
             "LLM Bench — Orsofey",
             f"http://127.0.0.1:{srv.server_address[1]}",
             width=1440, height=940, min_size=(360, 640),
-            background_color="#07070d",
+            background_color="#060405",
         )
         webview.start(private_mode=False, storage_path=str(storage), debug=False)
     except Exception:

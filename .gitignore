@@ -17,3 +17,7 @@ android/local.properties
 android/build/
 android/app/build/
 android/app/src/main/python/
+
+# Local usage exports
+/spend.html
+/LLM_SPEND_REPORT.md

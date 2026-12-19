@@ -15,8 +15,8 @@ android {
         applicationId = "com.orsofey.llmbench"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.3.3"
+        versionCode = 7
+        versionName = "1.3.4"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
@@ -55,14 +55,15 @@ chaquopy {
     defaultConfig {
         version = "3.12"
         buildPython(pythonCommand.get())
+        pip { install("numpy") }
     }
 }
 
 // Единый источник правды: Python-движок и web/ берутся из корня проекта.
 tasks.register<Sync>("syncPythonEngine") {
     from(rootDir.parentFile) {
-        include("app.py", "bench.py", "verify.py", "public_bench.py", "arc3_bench.py", "rli_bench.py", "model_catalog.py", "android_bridge.py")
-        include("web/**")
+        include("app.py", "bench.py", "verify.py", "public_bench.py", "arc3_bench.py", "rli_bench.py", "model_catalog.py", "spend.py", "android_bridge.py")
+        include("web/**", "diagnostics.py", "dubias_local/**")
         include("public_data/**")
     }
     into(layout.projectDirectory.dir("src/main/python"))
