@@ -158,7 +158,7 @@ python tools\llm_spend.py
 .\build_android.ps1
 ```
 
-Скрипт явно передаёт Gradle путь к Python, чтобы избежать ошибок системного launcher. Gradle синхронизирует общие `app.py`, `bench.py`, `verify.py`, `android_bridge.py` и `web/` в APK.
+Скрипт автоматически находит JDK Android Studio и стандартный Android SDK (можно переопределить через `JAVA_HOME` и `ANDROID_HOME`), затем явно передаёт Gradle путь к Python, чтобы избежать ошибок системного launcher. Gradle синхронизирует общие `app.py`, `bench.py`, `verify.py`, `android_bridge.py` и `web/` в APK.
 
 ## Тесты и проверка
 

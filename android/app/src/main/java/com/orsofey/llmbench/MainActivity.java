@@ -25,10 +25,10 @@ import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 
 public final class MainActivity extends Activity {
-    private static final int ACCENT = 0xFF9B87F5;
-    private static final int TEXT_MAIN = 0xFFF5F3FF;
-    private static final int TEXT_MUTED = 0xFFAAA6BD;
-    private static final int TEXT_DIM = 0xFF716D84;
+    private static final int ACCENT = 0xFFF08724;
+    private static final int TEXT_MAIN = 0xFFF5F1EC;
+    private static final int TEXT_MUTED = 0xFFB5AAA1;
+    private static final int TEXT_DIM = 0xFF7E746C;
 
     private FrameLayout root;
     private WebView webView;
@@ -42,10 +42,10 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(0xF007070D);
+        getWindow().setNavigationBarColor(0xF00B0806);
 
         root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF07070D);
+        root.setBackgroundColor(0xFF0B0806);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
