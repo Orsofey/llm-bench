@@ -62,7 +62,7 @@ chaquopy {
 // Единый источник правды: Python-движок и web/ берутся из корня проекта.
 tasks.register<Sync>("syncPythonEngine") {
     from(rootDir.parentFile) {
-        include("app.py", "bench.py", "verify.py", "public_bench.py", "arc3_bench.py", "rli_bench.py", "model_catalog.py", "spend.py", "android_bridge.py")
+        include("app.py", "bench.py", "verify.py", "public_bench.py", "arc3_bench.py", "rli_bench.py", "model_catalog.py", "spend.py", "antigravity_spend.py", "android_bridge.py")
         include("web/**", "diagnostics.py", "dubias_local/**")
         include("public_data/**")
     }
