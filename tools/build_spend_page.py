@@ -53,6 +53,7 @@ def build_payload():
     data = spend.report(ROOT / "results")
     oc = data["totals"]["opencode"]
     cx = data["totals"]["codex"]
+    ag = data["totals"]["antigravity"]
     bn = data["totals"]["bench"]
 
     top_prov = next(iter(data["opencode"]["by_provider"].items()), None)
@@ -87,6 +88,10 @@ def build_payload():
         insights.append(
             f"Codex съел {n(cx['input'])} input-токенов ({n(cx['cache_read'])} из кэша), "
             f"но это подписка ChatGPT Plus — API-кредиты за это не списываются.")
+    if ag["input"] > 0:
+        insights.append(
+            f"Antigravity: {n(ag['requests'])} ответов, {n(ag['input'])} input-токенов "
+            f"и {n(ag['output'])} output. Это локальная статистика подписки, а не API-списание.")
 
     return {
         "generated": data["generated"],
@@ -95,6 +100,7 @@ def build_payload():
         "totals": data["totals"],
         "opencode": data["opencode"],
         "codex": data["codex"],
+        "antigravity": data["antigravity"],
         "bench": data["bench"],
         "insights": insights,
     }
@@ -205,7 +211,7 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;paddin
   <section class="hero">
     <div class="eyebrow">SPEND · LOCAL LOGS · NO KEYS SENT</div>
     <h1>Куда ушли токены.<br><em>И сколько это стоило.</em></h1>
-    <p>Данные собраны из локальных логов opencode, Codex и прогонов LLM Bench. Ключи и запросы наружу не отправлялись.</p>
+    <p>Данные собраны из локальных логов opencode, Codex, Antigravity и прогонов LLM Bench. Ключи и запросы наружу не отправлялись.</p>
     <div class="stats" id="stats"></div>
     <div class="meta" id="meta"></div>
   </section>
@@ -229,6 +235,11 @@ footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;paddin
   <section class="panel">
     <h2>По дням <span class="hint">— 30 самых дорогих</span></h2>
     <div class="scroll"><table id="days"></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Antigravity <span class="hint">— локальные записи usage, подписка</span></h2>
+    <div class="scroll"><table id="antigravity"></table></div>
   </section>
 
   <div class="grid2">
@@ -310,14 +321,14 @@ function totalRow(label, r){
     <td class="num">${usd(r.cost)}</td></tr>`;
 }
 
-const oc = DATA.totals.opencode, cx = DATA.totals.codex, bn = DATA.totals.bench;
+const oc = DATA.totals.opencode, cx = DATA.totals.codex, ag = DATA.totals.antigravity, bn = DATA.totals.bench;
 
 $("#stats").innerHTML =
   `<div><b>${usdShort(oc.cost)}</b><span>оценка расхода</span></div>` +
-  `<div><b>${n(oc.requests + cx.requests + bn.requests)}</b><span>запросов</span></div>` +
-  `<div><b>${n(oc.input + cx.input + bn.input)}</b><span>входных токенов</span></div>` +
-  `<div><b>${n(oc.output + cx.output + bn.output)}</b><span>выходных токенов</span></div>` +
-  `<div><b>${n(oc.cache_read + cx.cache_read)}</b><span>из кэша</span></div>`;
+  `<div><b>${n(oc.requests + cx.requests + ag.requests + bn.requests)}</b><span>запросов</span></div>` +
+  `<div><b>${n(oc.input + cx.input + ag.input + bn.input)}</b><span>входных токенов</span></div>` +
+  `<div><b>${n(oc.output + cx.output + ag.output + bn.output)}</b><span>выходных токенов</span></div>` +
+  `<div><b>${n(oc.cache_read + cx.cache_read + ag.cache_read)}</b><span>из кэша</span></div>`;
 
 $("#meta").innerHTML = `<span>Данные на <b>${esc(DATA.generated)}</b></span><span>·</span>` +
   `<span>Оценка в долларах — по прайсу models.dev</span><span>·</span>` +
@@ -331,6 +342,14 @@ table("days", toRows(DATA.opencode.by_day), {nameHead: "День"});
 
 // итоговая строка под таблицей провайдеров
 $("#providers").insertAdjacentHTML("beforeend", totalRow("Итого", oc));
+
+const agRows = toRows(DATA.antigravity.by_model);
+$("#antigravity").innerHTML = `<tr><th>Модель</th><th class="num">Запросов</th><th class="num">Вход</th>
+  <th class="num">Кэш</th><th class="num">Выход</th><th class="num">Reasoning</th></tr>` +
+  (agRows.length ? agRows.map(r => `<tr><td class="name">${esc(r.key)}</td><td class="num">${n(r.requests)}</td>
+    <td class="num">${n(r.input)}</td><td class="num">${n(r.cache_read)}</td>
+    <td class="num">${n(r.output)}</td><td class="num">${r.reasoning ? n(r.reasoning) : "—"}</td></tr>`).join("")
+   : `<tr><td class="none">${esc(DATA.sources.antigravity?.reason || "Нет данных")}</td></tr>`);
 
 const cxRows = toRows(DATA.codex.by_model);
 $("#codex").innerHTML = `<tr><th>Модель</th><th class="num">Запросов</th><th class="num">Вход</th>
@@ -358,6 +377,7 @@ const srcRow = (name, ok, detail) => `<tr><td class="name">${name}</td>
 $("#sources").innerHTML = `<tr><th>Источник</th><th>Статус</th><th>Что читается</th></tr>` +
   srcRow("opencode", s.opencode?.available, s.opencode?.available ? `${n(s.opencode.requests)} записей о токенах` : s.opencode?.reason) +
   srcRow("Codex", s.codex?.available, s.codex?.available ? `${n(s.codex.requests)} записей о токенах` : s.codex?.reason) +
+  srcRow("Antigravity", s.antigravity?.available, s.antigravity?.available ? `${n(s.antigravity.requests)} записей о токенах` : s.antigravity?.reason) +
   srcRow("LLM Bench", s.bench?.available, s.bench?.available ? `${n(s.bench.runs)} прогонов` : s.bench?.reason) +
   srcRow("models.dev (цены)", s.prices?.available, s.prices?.available ? `${n(s.prices.count)} моделей с ценами` : "кэш цен не найден");
 </script>

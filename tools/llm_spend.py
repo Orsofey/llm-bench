@@ -36,12 +36,13 @@ def build(results_dir):
     data = spend.report(results_dir)
     oc = data["totals"]["opencode"]
     cx = data["totals"]["codex"]
+    ag = data["totals"]["antigravity"]
     bn = data["totals"]["bench"]
     src = data["sources"]
 
     p("# Расход LLM-токенов")
     p("")
-    p(f"Собрано {data['generated']}. Источники: логи opencode, логи Codex, прогоны LLM Bench.")
+    p(f"Собрано {data['generated']}. Источники: логи opencode, Codex, Antigravity, прогоны LLM Bench.")
     p("Оценка в долларах — по прайсу models.dev из локального кеша.")
     p("")
 
@@ -51,6 +52,8 @@ def build(results_dir):
       f"{n(oc['output'])} output, {n(oc['cache_read'])} cache read → **{usd(oc['cost'])}**")
     p(f"- **Codex** (подписка ChatGPT Plus, не API-кредиты): {n(cx['requests'])} запросов, "
       f"{n(cx['input'])} input (из них {n(cx['cache_read'])} кэш)")
+    p(f"- **Antigravity** (подписка, фактический model_usage): {n(ag['requests'])} запросов, "
+      f"{n(ag['input'])} input, {n(ag['output'])} output, {n(ag['cache_read'])} cache read")
     p(f"- **LLM Bench**: {n(bn['requests'])} запросов, {n(bn['input'])} input, {n(bn['output'])} output")
     p("")
 
@@ -112,7 +115,22 @@ def build(results_dir):
       f"**{n(cx['output'])}** | **{n(cx['reasoning'])}** |")
     p("")
 
-    p("## 6. Прогоны LLM Bench")
+    p("## 6. Antigravity")
+    p("")
+    p("Фактический `ModelUsageStats` из локальных conversation DB. `output` уже включает reasoning; "
+      "input и cache read показаны отдельно. Маркетинговые имена моделей в metadata не сохраняются, "
+      "поэтому указаны числовой ID и API-провайдер.")
+    p("")
+    p("| Модель | Запросов | Input | Cache read | Cache write | Output | Reasoning |")
+    p("|---|---:|---:|---:|---:|---:|---:|")
+    for k, v in data["antigravity"]["by_model"].items():
+        p(f"| `{k}` | {n(v['requests'])} | {n(v['input'])} | {n(v['cache_read'])} | "
+          f"{n(v['cache_write'])} | {n(v['output'])} | {n(v['reasoning'])} |")
+    p(f"| **Итого** | **{n(ag['requests'])}** | **{n(ag['input'])}** | **{n(ag['cache_read'])}** | "
+      f"**{n(ag['cache_write'])}** | **{n(ag['output'])}** | **{n(ag['reasoning'])}** |")
+    p("")
+
+    p("## 7. Прогоны LLM Bench")
     p("")
     p("| Label | Запросов | Input | Output | Ошибок | Endpoint |")
     p("|---|---:|---:|---:|---:|---|")
@@ -122,13 +140,14 @@ def build(results_dir):
     p(f"| **Итого** | **{n(bn['requests'])}** | **{n(bn['input'])}** | **{n(bn['output'])}** | **{n(bn['errors'])}** | |")
     p("")
 
-    p("## 7. Где берутся данные")
+    p("## 8. Где берутся данные")
     p("")
     p("| Источник | Статус | Что читается |")
     p("|---|---|---|")
     for label, key, detail in (
         ("opencode", "opencode", "логи opencode: токены по каждому ответу"),
         ("Codex", "codex", "rollout-файлы Codex: токены по каждому запросу"),
+        ("Antigravity", "antigravity", "conversation DB: steps.metadata.model_usage"),
         ("LLM Bench", "bench", "папка прогонов: токены каждого прогона"),
         ("models.dev", "prices", "кэш цен: input/output/cache за 1M токенов"),
     ):

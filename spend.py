@@ -4,6 +4,7 @@
 Источники:
   · opencode  — ~/.local/share/opencode/opencode.db (session_message.data.tokens)
   · Codex     — ~/.codex/sessions/**/rollout-*.jsonl (token_usage_record)
+  · Antigravity — ~/.gemini/antigravity/conversations/*.db (steps.metadata.model_usage)
   · LLM Bench — <results>/*.json (tokens)
   · цены      — models.dev кэш (catalog_cache/models_dev.json)
 
@@ -16,6 +17,8 @@ import sqlite3
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+
+from antigravity_spend import collect_antigravity
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -313,10 +316,12 @@ def report(results_dir):
     prices = _prices(results_dir)
     oc = collect_opencode(prices)
     cx = collect_codex()
+    ag = collect_antigravity()
     bn = collect_bench(results_dir)
 
     oc_records = oc["records"]
     cx_records = cx["records"]
+    ag_records = ag["records"]
 
     # --- сводка по провайдеру ---
     by_provider = defaultdict(_bucket)
@@ -344,8 +349,18 @@ def report(results_dir):
         if dt:
             _accumulate(cx_by_day[dt.strftime("%Y-%m-%d")], rec["tokens"], None)
 
+    # --- Antigravity: фактический usage подписки из conversation DB ---
+    ag_by_model = defaultdict(_bucket)
+    ag_by_day = defaultdict(_bucket)
+    for rec in ag_records:
+        _accumulate(ag_by_model[rec["model"]], rec["tokens"], None)
+        dt = rec.get("ts")
+        if dt:
+            _accumulate(ag_by_day[dt.strftime("%Y-%m-%d")], rec["tokens"], None)
+
     oc_total = _merge_totals(_bucket(), by_provider.values())
     cx_total = _merge_totals(_bucket(), cx_by_model.values())
+    ag_total = _merge_totals(_bucket(), ag_by_model.values())
 
     bench_totals = {
         "requests": sum(r["requests"] for r in bn["runs"]),
@@ -360,12 +375,16 @@ def report(results_dir):
         "sources": {
             "opencode": {"available": oc["available"], "reason": oc["reason"], "requests": len(oc_records)},
             "codex": {"available": cx["available"], "reason": cx["reason"], "requests": len(cx_records)},
+            "antigravity": {"available": ag["available"], "reason": ag["reason"],
+                            "requests": len(ag_records), "files": ag.get("files", 0),
+                            "conflicts": ag.get("conflicts", 0)},
             "bench": {"available": bn["available"], "reason": bn["reason"], "runs": len(bn["runs"])},
             "prices": {"available": bool(prices), "count": len(prices)},
         },
         "totals": {
             "opencode": _serialize(oc_total),
             "codex": _serialize(cx_total),
+            "antigravity": _serialize(ag_total),
             "bench": bench_totals,
         },
         "opencode": {
@@ -377,6 +396,10 @@ def report(results_dir):
         "codex": {
             "by_model": {k: _serialize(v) for k, v in sorted(cx_by_model.items(), key=lambda kv: -kv[1]["input"])},
             "by_day": {k: _serialize(v) for k, v in sorted(cx_by_day.items())},
+        },
+        "antigravity": {
+            "by_model": {k: _serialize(v) for k, v in sorted(ag_by_model.items(), key=lambda kv: -kv[1]["input"])},
+            "by_day": {k: _serialize(v) for k, v in sorted(ag_by_day.items())},
         },
         "bench": {"runs": bn["runs"]},
     }

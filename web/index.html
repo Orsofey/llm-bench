@@ -682,7 +682,7 @@ body::before,.ambient,.panel::before,.hero-visual::before,.public-hero::before,.
       <div class="panel spend-hero">
         <div class="models-eyebrow">SPEND · LOCAL LOGS · NO KEYS SENT</div>
         <h1>Расход токенов<br><em>и стоимость</em></h1>
-        <p>Данные читаются из локальных логов opencode, Codex и прогонов LLM Bench. Ключи и запросы наружу не отправляются.</p>
+        <p>Данные читаются из локальных логов opencode, Codex, Antigravity и прогонов LLM Bench. Ключи и запросы наружу не отправляются.</p>
         <div class="spend-stats" id="spendStats"></div>
         <div class="spend-actions">
           <button class="btn" id="spendRefresh">Обновить</button>
@@ -709,6 +709,11 @@ body::before,.ambient,.panel::before,.hero-visual::before,.public-hero::before,.
       <div class="panel">
         <h2>По дням <span class="hint" style="margin:0">— 30 самых дорогих</span></h2>
         <div class="scroll"><table id="spendDays"></table></div>
+      </div>
+
+      <div class="panel">
+        <h2>Antigravity <span class="hint" style="margin:0">— локальные записи usage, подписка</span></h2>
+        <div class="scroll"><table id="spendAntigravity"></table></div>
       </div>
 
       <div class="spend-grid">
@@ -1337,22 +1342,22 @@ async function loadSpend(force){
     if (data.error) throw new Error(data.error);
     spendData = data;
 
-    const oc = data.totals.opencode, cx = data.totals.codex, bn = data.totals.bench;
+    const oc = data.totals.opencode, cx = data.totals.codex, ag = data.totals.antigravity, bn = data.totals.bench;
     const totalCost = oc.cost;
-    const allInput = oc.input + cx.input + bn.input;
-    const allOut = oc.output + cx.output + bn.output;
+    const allInput = oc.input + cx.input + ag.input + bn.input;
+    const allOut = oc.output + cx.output + ag.output + bn.output;
 
     $("#spendStats").innerHTML =
       `<div><b>${usdShort(totalCost)}</b><span>оценка расхода</span></div>` +
-      `<div><b>${fmt(oc.requests + cx.requests + bn.requests)}</b><span>запросов</span></div>` +
+      `<div><b>${fmt(oc.requests + cx.requests + ag.requests + bn.requests)}</b><span>запросов</span></div>` +
       `<div><b>${fmt(allInput)}</b><span>входных токенов</span></div>` +
       `<div><b>${fmt(allOut)}</b><span>выходных токенов</span></div>` +
-      `<div><b>${fmt(oc.cache_read + cx.cache_read)}</b><span>из кэша</span></div>`;
+      `<div><b>${fmt(oc.cache_read + cx.cache_read + ag.cache_read)}</b><span>из кэша</span></div>`;
 
     $("#spendMeta").textContent = `Данные на ${data.generated}. Оценка в долларах — по прайсу models.dev.`;
 
     if (data.platform === "android") {
-      $("#spendMeta").innerHTML = `Данные на ${esc(data.generated)}. <b style="color:var(--mid)">На Android</b> логи opencode и Codex недоступны — видны только прогоны бенчмарков на устройстве.`;
+      $("#spendMeta").innerHTML = `Данные на ${esc(data.generated)}. <b style="color:var(--mid)">На Android</b> логи opencode, Codex и Antigravity недоступны — видны только прогоны бенчмарков на устройстве.`;
     }
 
     const toRows = obj => Object.entries(obj || {}).map(([key, v]) => ({key, ...v}));
@@ -1360,6 +1365,13 @@ async function loadSpend(force){
     renderSpendTable("spendModels", toRows(data.opencode.by_model), {nameHead: "Модель"});
     renderSpendTable("spendMonths", toRows(data.opencode.by_month), {nameHead: "Месяц"});
     renderSpendTable("spendDays", toRows(data.opencode.by_day), {nameHead: "День"});
+
+    const agRows = toRows(data.antigravity.by_model);
+    $("#spendAntigravity").innerHTML = `<tr><th>Модель</th><th class="num">Запросов</th><th class="num">Вход</th><th class="num">Кэш</th><th class="num">Выход</th><th class="num">Reasoning</th></tr>` +
+      (agRows.length ? agRows.map(r => `<tr><td class="spend-panel-name">${esc(r.key)}</td><td class="num">${fmt(r.requests)}</td>
+        <td class="num">${fmt(r.input)}</td><td class="num">${fmt(r.cache_read)}</td><td class="num">${fmt(r.output)}</td>
+        <td class="num">${r.reasoning ? fmt(r.reasoning) : "—"}</td></tr>`).join("")
+        : `<tr><td class="empty">${esc(data.sources.antigravity?.reason || "Нет данных")}</td></tr>`);
 
     // Codex: стоимость не считается — это подписка
     const cxRows = toRows(data.codex.by_model);
@@ -1382,6 +1394,7 @@ async function loadSpend(force){
     $("#spendSources").innerHTML = `<tr><th>Источник</th><th>Статус</th><th>Что читается</th></tr>` +
       srcRow("opencode", s.opencode?.available, s.opencode?.available ? `${fmt(s.opencode.requests)} записей о токенах` : s.opencode?.reason) +
       srcRow("Codex", s.codex?.available, s.codex?.available ? `${fmt(s.codex.requests)} записей о токенах` : s.codex?.reason) +
+      srcRow("Antigravity", s.antigravity?.available, s.antigravity?.available ? `${fmt(s.antigravity.requests)} записей о токенах` : s.antigravity?.reason) +
       srcRow("LLM Bench", s.bench?.available, s.bench?.available ? `${fmt(s.bench.runs)} прогонов` : s.bench?.reason) +
       srcRow("models.dev (цены)", s.prices?.available, s.prices?.available ? `${fmt(s.prices.count)} моделей с ценами` : "кэш цен не найден — оценка в долларах не будет посчитана");
   } catch (e) {

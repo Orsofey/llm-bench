@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import antigravity_spend
 import spend
 
 
@@ -194,16 +195,18 @@ class ReportTests(unittest.TestCase):
                 {"p": {"models": {"gpt-x": {"cost": {"input": 1.0, "output": 2.0}}}}}), encoding="utf-8")
 
             with patch.object(spend, "OPENCODE_DB", root / "absent.db"), \
-                 patch.object(spend, "CODEX_SESSIONS", root / "absent"):
+                 patch.object(spend, "CODEX_SESSIONS", root / "absent"), \
+                 patch.object(antigravity_spend, "ANTIGRAVITY_CONVERSATIONS", root / "no-antigravity"):
                 report = spend.report(results)
 
-        for key in ("totals", "sources", "opencode", "codex", "bench"):
+        for key in ("totals", "sources", "opencode", "codex", "antigravity", "bench"):
             self.assertIn(key, report)
         self.assertEqual(report["totals"]["bench"]["requests"], 10)
         self.assertEqual(report["totals"]["bench"]["input"], 100)
         self.assertEqual(report["totals"]["bench"]["errors"], 1)
         self.assertFalse(report["sources"]["opencode"]["available"])
         self.assertFalse(report["sources"]["codex"]["available"])
+        self.assertFalse(report["sources"]["antigravity"]["available"])
         self.assertTrue(report["sources"]["bench"]["available"])
 
     def test_sums_match_across_views(self):
@@ -233,7 +236,8 @@ class ReportTests(unittest.TestCase):
                                   "other": {"cost": {"input": 0.5, "output": 1.0}}}}}), encoding="utf-8")
 
             with patch.object(spend, "OPENCODE_DB", db), \
-                 patch.object(spend, "CODEX_SESSIONS", root / "absent"):
+                 patch.object(spend, "CODEX_SESSIONS", root / "absent"), \
+                 patch.object(antigravity_spend, "ANTIGRAVITY_CONVERSATIONS", root / "no-antigravity"):
                 report = spend.report(results)
 
         oc = report["totals"]["opencode"]
