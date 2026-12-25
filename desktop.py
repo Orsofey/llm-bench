@@ -39,7 +39,7 @@ def smoke_test(path):
         count = len(scorer.models)
         probes = sdk.generate_challenges()
         result = {"dubias_models": count, "ok": count == 84 and len(probes) == 3
-                          and 'id="tab-diag"' in html and callable(diagnostics.run) and "LLM Bench" in html and env.get("version") == "1.3.4" and python_score == 1.0
+                          and 'id="tab-diag"' in html and callable(diagnostics.run) and "LLM Bench" in html and env.get("version") == "1.3.5" and python_score == 1.0
                           and public.get("total") == 123 and public.get("cached", 0) >= 3,
                   "port": srv.server_address[1], "platform": env.get("platform"),
                   "html_bytes": len(html.encode("utf-8")), "python_tests": python_note,

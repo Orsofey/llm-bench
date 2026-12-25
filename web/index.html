@@ -403,9 +403,37 @@ body::before,.ambient,.panel::before,.hero-visual::before,.public-hero::before,.
 .wrap .diag{display:grid;gap:18px;align-content:start;min-width:0}
 .diag .in{width:100%;margin-top:6px}
 .diag p,.diag label{color:var(--tx2);line-height:1.55;margin:0}
-.diag-output{font:15px/2 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ok)}
-.diag-output.bad{color:var(--bad)}
+.diag-output{font:13px/1.6 var(--font);min-width:0;overflow-wrap:anywhere;color:var(--tx)}
+.diag-output.bad>.diag-error{color:var(--bad)}
 #diagTarget{overflow-wrap:anywhere;color:var(--ac);font:14px/1.6 var(--mono)}
+.diag-empty{display:grid;place-items:center;min-height:280px;padding:32px;text-align:center;border:1px dashed var(--line2);color:var(--tx2)}
+.diag-empty-code{display:block;margin-bottom:12px;color:var(--ac);font:700 32px/1 var(--mono)}
+.diag-empty b{display:block;margin-bottom:8px;color:var(--tx);font-size:16px}.diag-empty p{max-width:420px;margin:0;color:var(--tx3);font-size:12px}
+.diag-loading{padding:24px;border:1px solid var(--line2);background:var(--panel2)}
+.diag-loading b{display:block;color:var(--ac);font:700 15px var(--mono)}.diag-loading p{margin:8px 0 0;color:var(--tx2);font-size:12px}
+.diag-loading-line{height:3px;margin-top:18px;overflow:hidden;background:var(--line)}.diag-loading-line i{display:block;width:35%;height:100%;background:var(--ac);animation:diagWait 1.4s ease-in-out infinite}
+@keyframes diagWait{from{transform:translateX(-100%)}to{transform:translateX(385%)}}
+.diag-stack{display:grid;gap:16px;min-width:0}.diag-section{min-width:0;padding-top:14px;border-top:1px solid var(--line)}
+.diag-section:first-child{padding-top:0;border-top:0}.diag-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.diag-section h3{margin:0;color:var(--tx);font:700 13px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.035em}.diag-section-head span{color:var(--tx3);font:10px var(--mono)}
+.diag-error{padding:14px 16px;border-left:4px solid var(--bad);background:#e31c1812;color:var(--bad);font:12px/1.6 var(--mono)}
+.diag-verdict{padding:18px;border:1px solid var(--line2);border-left:5px solid var(--mid);background:var(--panel2)}
+.diag-verdict.match{border-left-color:var(--ok)}.diag-verdict.mismatch{border-left-color:var(--bad)}.diag-verdict.not_in_bank{border-left-color:var(--mid)}
+.diag-verdict-code{margin-bottom:8px;color:var(--mid);font:700 10px var(--mono);letter-spacing:.12em}.diag-verdict.match .diag-verdict-code{color:var(--ok)}.diag-verdict.mismatch .diag-verdict-code{color:var(--bad)}
+.diag-verdict h3{margin:0 0 8px;color:var(--tx);font:700 18px/1.3 var(--mono);text-transform:none;letter-spacing:0}.diag-verdict>p{margin:0;color:var(--tx2);font-size:12px;line-height:1.65}
+.diag-model-compare{display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);gap:12px;align-items:stretch;margin-top:16px}.diag-model-arrow{display:grid;place-items:center;color:var(--tx3);font:18px var(--mono)}
+.diag-model-box{min-width:0;padding:12px;background:var(--bg);border:1px solid var(--line)}.diag-model-box small{display:block;margin-bottom:5px;color:var(--tx3);font:9px var(--mono);text-transform:uppercase}.diag-model-box b{display:block;color:var(--tx);font:12px/1.5 var(--mono);overflow-wrap:anywhere}.diag-model-box span{display:block;margin-top:5px;color:var(--tx2);font:10px var(--mono)}
+.diag-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.diag-metric{padding:10px 12px;background:var(--bg);border:1px solid var(--line)}.diag-metric small{display:block;color:var(--tx3);font-size:10px}.diag-metric b{display:block;margin-top:3px;color:var(--tx);font:700 16px var(--mono);font-variant-numeric:tabular-nums}
+.diag-explain{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;counter-reset:diagstep}.diag-explain li{position:relative;padding-left:30px;color:var(--tx2);font-size:12px;line-height:1.6;counter-increment:diagstep}.diag-explain li:before{content:counter(diagstep,decimal-leading-zero);position:absolute;left:0;top:1px;color:var(--ac);font:10px var(--mono)}.diag-explain b{color:var(--tx);font-weight:600}
+.diag-ranking{display:grid;border:1px solid var(--line)}.diag-rank-head,.diag-rank{display:grid;grid-template-columns:42px minmax(0,1fr) 92px 88px;gap:10px;align-items:center;padding:10px 12px}.diag-rank-head{color:var(--tx3);background:#241306;font:9px var(--mono);text-transform:uppercase}.diag-rank{border-top:1px solid var(--line);font:11px var(--mono)}.diag-rank.predicted{background:#5ee39b0b}.diag-rank.claimed{box-shadow:inset 3px 0 var(--ac)}
+.diag-rank-pos{color:var(--tx3);font-variant-numeric:tabular-nums}.diag-rank-name{min-width:0;color:var(--tx);overflow-wrap:anywhere}.diag-rank-name small{display:block;margin-top:3px;color:var(--tx3);font:9px var(--font)}.diag-rank-score,.diag-rank-prob{text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2)}.diag-rank-prob{color:var(--ok)}
+.diag-rank-track{height:3px;margin-top:6px;background:var(--line);overflow:hidden}.diag-rank-track i{display:block;height:100%;background:var(--ac)}
+.diag-requests{display:grid;gap:8px}.diag-request{margin:0;padding:0;border:1px solid var(--line);background:var(--bg)}.diag-request>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;color:var(--tx);font:11px var(--mono);list-style-position:inside}.diag-request>summary:hover{background:#f087240b}.diag-request>summary span:last-child{color:var(--tx3);font-size:10px;text-align:right}.diag-request>summary .accepted{color:var(--ok)}.diag-request>summary .rejected{color:var(--bad)}
+.diag-request-body{padding:0 14px 14px;border-top:1px solid var(--line)}.diag-endpoint{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:12px 0;color:var(--tx2);font:10px/1.6 var(--mono)}.diag-endpoint b{color:var(--ac)}.diag-endpoint code{overflow-wrap:anywhere}
+.diag-io-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.diag-io{min-width:0}.diag-io h4{margin:0 0 6px;color:var(--tx2);font:10px var(--mono);text-transform:uppercase}.diag-code{max-height:360px;margin:0;padding:12px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:var(--panel2);border:1px solid var(--line);color:#d9e6dc;font:10px/1.65 var(--mono);font-variant-numeric:tabular-nums}.diag-code.response{color:var(--ok)}
+.diag-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--tx3);font:10px/1.5 var(--mono)}.diag-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.diag-check{padding:10px;border:1px solid var(--line);background:var(--panel2)}.diag-check.found{border-left:3px solid var(--ok)}.diag-check.missed{border-left:3px solid var(--bad)}.diag-check small{display:block;color:var(--tx3);font-size:9px}.diag-check b{display:block;margin:3px 0;color:var(--tx);font:10px var(--mono);overflow-wrap:anywhere}.diag-check span{color:var(--tx2);font-size:10px}
+.diag-number-preview{margin-top:10px;padding:10px;background:var(--panel2);color:var(--tx2);font:10px/1.7 var(--mono);overflow-wrap:anywhere}.diag-note{margin:10px 0 0;color:var(--tx3);font-size:11px;line-height:1.6}.diag-raw{margin:0;padding-top:0;border:0}.diag-raw>summary{padding:8px 0;color:var(--tx3);font-size:11px}.diag-raw .diag-code{max-height:240px}
+@media(max-width:680px){.diag-io-grid,.diag-model-compare{grid-template-columns:1fr}.diag-model-arrow{transform:rotate(90deg);height:18px}.diag-metrics,.diag-checks{grid-template-columns:1fr}.diag-rank-head,.diag-rank{grid-template-columns:30px minmax(0,1fr) 70px;gap:6px;padding:9px 8px}.diag-rank-head span:last-child,.diag-rank-prob{display:none}.diag-verdict{padding:14px}.diag-verdict h3{font-size:15px}.diag-empty{padding:24px 16px}.diag-request>summary{align-items:flex-start;flex-direction:column;gap:4px}.diag-request>summary span:last-child{text-align:left}}
 @media(max-width:860px){.wrap nav.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.wrap nav.tabs button{font-size:11px;gap:4px;padding:10px 2px}.tab-full{display:none}.tab-short{display:inline}.app-header:after{display:none}.wrap .hero-visual{display:none}.wrap .hero{grid-template-columns:1fr}}
 @media(max-width:400px){.wrap nav.tabs button svg{display:none}.wrap nav.tabs button{font-size:10px}}
 </style>
@@ -447,9 +475,11 @@ body::before,.ambient,.panel::before,.hero-visual::before,.public-hero::before,.
       <p id="diagHint"></p>
       <button class="btn main" id="diagRun">Запустить проверку</button>
     </div>
-    <div class="panel diag"><h2>Результат <span class="step">OUTPUT</span></h2>
-      <div role="status" class="diag-output" id="diagOutput">Ожидание запуска</div>
-      <p>Провайдер может списать средства за запросы. Ключ получает только указанный API. Диагностика не сохраняет ответы и не попадает в историю прогонов.</p>
+    <div class="panel diag"><h2>Запросы и сравнение <span class="step">TRACE / OUTPUT</span></h2>
+      <div role="status" class="diag-output" id="diagOutput">
+        <div class="diag-empty"><div><span class="diag-empty-code">03 × API</span><b>Здесь появится вся цепочка проверки</b><p>Точный JSON каждого запроса, ответ модели, извлечённые данные и причина итогового совпадения или несовпадения</p></div></div>
+      </div>
+      <p class="diag-note">Провайдер может списать средства за запросы. Ключ получает только указанный API; в трассировке он скрыт. Диагностика не сохраняет ответы и не попадает в историю прогонов.</p>
     </div>
   </section>
 
@@ -756,7 +786,7 @@ body::before,.ambient,.panel::before,.hero-visual::before,.public-hero::before,.
     </div>
   </section>
 
-  <div class="footer"><span>LOCAL LLM EVALUATION</span><span>LLM Bench 1.3.4 · crafted by Orsofey</span></div>
+  <div class="footer"><span>LOCAL LLM EVALUATION</span><span>LLM Bench 1.3.5 · crafted by Orsofey</span></div>
 </div>
 
 <script>
@@ -815,17 +845,114 @@ $("#diagTest").onchange=()=>{
   }[name];
 };
 $("#diagTest").onchange();
+
+/* ---------- diagnostics: request trace and explainable verdict ---------- */
+const diagFmt = value => value === null || value === undefined ? "—" : Number(value).toLocaleString("ru-RU");
+const diagPct = value => typeof value === "number" && Number.isFinite(value) ? (value*100).toLocaleString("ru-RU",{maximumFractionDigits:1})+"%" : "—";
+const diagScore = value => typeof value === "number" && Number.isFinite(value) ? (value>=0?"+":"")+value.toFixed(4) : "—";
+const diagTestName = test => ({dubias:"Dubias · Отпечаток модели",context:"relaycheck · Контекст",billing:"relaycheck · Токены"}[test] || "Диагностика API");
+const diagRecords = n => `${n} ${n%10===1&&n%100!==11?"запись":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"записи":"записей"}`;
+
+function diagRequestStatus(entry,test,index){
+  if(entry.error) return {text:entry.error,cls:"rejected"};
+  const ev=entry.evaluation||{}, d=ev.diagnostic;
+  if(test==="dubias") return {text:`${d?.accepted?"Принят":"Не принят"} · ${diagFmt(d?.parsed_numbers??ev.parsed_numbers)} чисел`,cls:d?.accepted?"accepted":"rejected"};
+  if(test==="context"){
+    const found=(ev.checks||[]).filter(x=>x.found).length;
+    return {text:`Найдено меток: ${found}/3`,cls:found===3?"accepted":"rejected"};
+  }
+  if(test==="billing") return {text:`Повторов текста: ${ev.repeats||index+1}`,cls:"accepted"};
+  return {text:`HTTP ${entry.http_status||200}`,cls:"accepted"};
+}
+
+function diagEvaluation(entry,test){
+  const ev=entry.evaluation||{};
+  if(test==="dubias"){
+    const d=ev.diagnostic||{}, expected=entry.challenge?.expected_count||0;
+    const minimum=d.minimum_numbers??Math.max(80,Math.ceil(expected*.55));
+    const accepted=d.accepted??(ev.parsed_numbers>=minimum);
+    const preview=(ev.number_preview||[]).join(" ")+(ev.truncated||(ev.parsed_numbers||0)>(ev.number_preview||[]).length?" …":"");
+    return `<div class="diag-checks">
+      <div class="diag-check ${accepted?"found":"missed"}"><small>Извлечено из ответа</small><b>${diagFmt(ev.parsed_numbers)} чисел</b><span>Допустимый диапазон: 1–355</span></div>
+      <div class="diag-check ${accepted?"found":"missed"}"><small>Порог принятия</small><b>${diagFmt(d.parsed_numbers??ev.parsed_numbers)} / ${diagFmt(minimum)}</b><span>${accepted?"Ответ участвует в сравнении":"Ответ исключён из рейтинга"}</span></div>
+      <div class="diag-check"><small>Использовано в отпечатке</small><b>${diagFmt(ev.used_numbers)} / ${diagFmt(expected)}</b><span>${ev.truncated?"Лишние числа отсечены":"Последовательность без обрезки"}</span></div>
+    </div>${preview?`<div class="diag-number-preview"><b>Начало извлечённой последовательности</b><br>${esc(preview)}</div>`:""}
+    <p class="diag-note">Dubias берёт самую длинную последовательность чисел без букв между ними. Буквы разделяют последовательность, числа вне диапазона 1–355 не участвуют.</p>`;
+  }
+  if(test==="context" && ev.checks) return `<div class="diag-checks">${ev.checks.map(x=>`<div class="diag-check ${x.found?"found":"missed"}"><small>Глубина ${x.depth}%</small><b>${esc(x.expected)}</b><span>${x.found?"Совпадение найдено":"Совпадения нет"}</span></div>`).join("")}</div><p class="diag-note">Метка и ответ нормализуются: регистр, дефисы и пробелы не влияют на поиск. Пропуск метки говорит об ошибке в этом запросе, а не доказывает подмену модели.</p>`;
+  if(test==="billing") return `<div class="diag-checks">
+    <div class="diag-check"><small>Оценка по длине текста</small><b>${diagFmt(ev.estimated_tokens)}</b><span>Приблизительно, без токенизатора модели</span></div>
+    <div class="diag-check"><small>Входные токены по API</small><b>${diagFmt(ev.actual_tokens)}</b><span>Значение usage из ответа</span></div>
+    <div class="diag-check ${ev.difference===0?"found":""}"><small>Факт − оценка</small><b>${ev.difference===null||ev.difference===undefined?"—":(ev.difference>=0?"+":"")+diagFmt(ev.difference)}</b><span>Расхождение само по себе не означает ошибку списания</span></div>
+  </div>`;
+  return "";
+}
+
+function diagRequestCards(trace,test){
+  if(!trace?.length) return "";
+  return `<section class="diag-section"><div class="diag-section-head"><h3>Запросы и ответы</h3><span>${diagRecords(trace.length)} · ключ скрыт</span></div><div class="diag-requests">${trace.map((entry,i)=>{
+    const req=entry.request||{}, res=entry.response||{}, status=diagRequestStatus(entry,test,i);
+    const headers=Object.entries(req.headers||{}).map(([k,v])=>`${k}: ${v}`).join("\n");
+    return `<details class="diag-request" ${i===0?"open":""}><summary><span>Запрос ${String(i+1).padStart(2,"0")}${entry.challenge?` · цель ${entry.challenge.expected_count} чисел`:""}</span><span class="${status.cls}">${esc(status.text)}</span></summary><div class="diag-request-body">
+      <div class="diag-endpoint"><b>${esc(req.method||"POST")}</b><code>${esc(req.url||"—")}</code></div>
+      <div class="diag-io-grid"><div class="diag-io"><h4>Точное тело запроса</h4><pre class="diag-code">${esc(JSON.stringify(req.body||{},null,2))}</pre></div><div class="diag-io"><h4>Текстовый ответ модели</h4><pre class="diag-code response">${esc(res.text||(entry.error?"Ответ не получен: "+entry.error:"Пустой текстовый ответ"))}</pre></div></div>
+      <div class="diag-meta"><span>Модель в запросе: ${esc(req.body?.model||"—")}</span><span>max_tokens: ${diagFmt(req.body?.max_tokens)}</span><span>HTTP: ${diagFmt(entry.http_status)}</span><span>Вход по API: ${diagFmt(res.input_tokens)}</span>${res.model?`<span>Модель в ответе: ${esc(res.model)}</span>`:""}</div>
+      <details class="diag-raw"><summary>Служебные заголовки · секрет заменён</summary><pre class="diag-code">${esc(headers)}</pre></details>
+      ${diagEvaluation(entry,test)}
+    </div></details>`;
+  }).join("")}</div></section>`;
+}
+
+function diagRawRows(rows){
+  return rows?.length?`<details class="diag-raw"><summary>Краткий текстовый отчёт</summary><pre class="diag-code">${esc(rows.join("\n"))}</pre></details>`:"";
+}
+
+function diagDubias(r){
+  const a=r.analysis||{}, v=r.verdict||{kind:"inconclusive",title:"Совпадение не определено",reason:"Dubias не вернул рейтинг."};
+  const candidates=a.results||[], predicted=v.predicted||candidates[0], claimed=v.claimed;
+  const labels={match:"MATCH / ПЕРВОЕ МЕСТО",mismatch:"MISMATCH / ДРУГОЙ ЛИДЕР",not_in_bank:"NO REFERENCE / НЕТ ЭТАЛОНА",inconclusive:"INCONCLUSIVE / НЕДОСТАТОЧНО ДАННЫХ"};
+  const top=candidates.slice(0,8);
+  if(claimed&&claimed.rank>8) top.push(claimed);
+  const hasProbability=candidates.some(x=>typeof x.probability==="number"&&Number.isFinite(x.probability));
+  const maxProb=Math.max(...top.map(x=>x.probability||0),0);
+  const rankRows=top.map(x=>{
+    const isPredicted=predicted&&x.model===predicted.model, isClaimed=claimed&&x.model===claimed.model;
+    return `<div class="diag-rank ${isPredicted?"predicted":""} ${isClaimed?"claimed":""}"><span class="diag-rank-pos">${String(x.rank||candidates.indexOf(x)+1).padStart(2,"0")}</span><div class="diag-rank-name">${esc(x.display_name)}<small>${isPredicted?"Ближайший эталон":""}${isPredicted&&isClaimed?" · ":""}${isClaimed?"Заявленная модель":""}</small>${x.probability!==null&&x.probability!==undefined?`<div class="diag-rank-track"><i style="width:${Math.max(1,(x.probability/maxProb)*100)}%"></i></div>`:""}</div><span class="diag-rank-score">${diagScore(x.score)}</span><span class="diag-rank-prob">${diagPct(x.probability)}</span></div>`;
+  }).join("");
+  const sequence=a.sequence?`<div class="diag-metrics"><div class="diag-metric"><small>Автокорреляция</small><b>${diagScore(a.sequence.autocorrelation)}</b></div><div class="diag-metric"><small>Доля малых шагов</small><b>${diagPct(a.sequence.small_step_share)}</b></div><div class="diag-metric"><small>Форма последовательности</small><b>${a.sequence.model_like?"Похожа на LLM":"Не похожа на LLM"}</b></div></div>`:"";
+  return `<div class="diag-stack"><section class="diag-section"><div class="diag-verdict ${esc(v.kind)}"><div class="diag-verdict-code">${labels[v.kind]||labels.inconclusive}</div><h3>${esc(v.title)}</h3><p>${esc(v.reason)}</p><div class="diag-model-compare"><div class="diag-model-box"><small>Заявлено в API</small><b>${esc(r.model||"—")}</b><span>${claimed?`Место ${claimed.rank} из ${candidates.length} · score ${diagScore(claimed.score)}`:"Нет идентификатора в базе Dubias"}</span></div><div class="diag-model-arrow">→</div><div class="diag-model-box"><small>Ближайший эталон</small><b>${esc(predicted?.display_name||"Не определён")}</b><span>${predicted?`Score ${diagScore(predicted.score)} · вероятность ${diagPct(predicted.probability)}`:"Рейтинг не построен"}</span></div></div></div>
+    <div class="diag-metrics"><div class="diag-metric"><small>Принято ответов</small><b>${diagFmt(a.used_outputs)} / 3</b></div><div class="diag-metric"><small>Эталонных моделей</small><b>${diagFmt(candidates.length)}</b></div><div class="diag-metric"><small>Решение детектора</small><b>${esc(a.decision||"—")}</b></div></div>${sequence}</section>
+    ${rankRows?`<section class="diag-section"><div class="diag-section-head"><h3>Как распределились совпадения</h3><span>Score выше = эталон ближе</span></div><div class="diag-ranking"><div class="diag-rank-head"><span>Место</span><span>Эталон</span><span style="text-align:right">Score</span><span style="text-align:right">Вероятность</span></div>${rankRows}</div><p class="diag-note">${hasProbability?`Вероятность нормализована только между ${candidates.length} моделями этой базы. Сумма всех кандидатов равна 100%, поэтому процент не является абсолютной уверенностью в подлинности.`:"Калибрированная вероятность для этого детектора недоступна. Сравнивайте места и score: чем оценка выше, тем ближе эталон."}</p></section>`:""}
+    <section class="diag-section"><div class="diag-section-head"><h3>Как получен вердикт</h3><span>shared-detector-v2</span></div><ol class="diag-explain"><li><b>Три независимых задания.</b> Модель просят создать разные последовательности примерно из 292–332 чисел.</li><li><b>Проверка пригодности.</b> Из каждого ответа извлекаются числа 1–355. Нужно минимум 80 или 55% от запрошенного количества — берётся больший порог.</li><li><b>Поведенческий отпечаток.</b> Сравниваются частоты чисел и последних цифр, позиции значений, переходы, повторы и совместная форма трёх последовательностей. Это не поиск одинакового текста.</li><li><b>Рейтинг по эталонам.</b> Отпечаток сопоставляется с сохранёнными ответами 84 моделей. Заявленная модель считается совпавшей только если её идентификатор занял первое место. Если её нет в базе, вывод о подмене не делается.</li></ol></section>
+    ${diagRequestCards(r.trace,"dubias")}${diagRawRows(r.rows)}</div>`;
+}
+
+function diagRelay(r){
+  const context=r.test==="context", trace=r.trace||[];
+  const checks=trace.flatMap(x=>x.evaluation?.checks||[]), found=checks.filter(x=>x.found).length;
+  const title=context?`Найдено ${found} из ${checks.length||3} контекстных меток`:"Сверка входных токенов завершена";
+  const explanation=context?"В одном длинном документе размещены три уникальные метки на глубине 10%, 50% и 90%. Каждая метка ищется в ответе после нормализации регистра и пунктуации.":"Один и тот же английский абзац повторяется 1, 8 и 24 раза. Оценка по длине текста сравнивается с prompt_tokens или input_tokens, которые вернул API.";
+  return `<div class="diag-stack"><section class="diag-section"><div class="diag-verdict ${context&&found<3?"mismatch":"match"}"><div class="diag-verdict-code">${context?"CONTEXT / ПРОВЕРКА МЕТОК":"BILLING / ПРОВЕРКА USAGE"}</div><h3>${title}</h3><p>${explanation}</p></div></section><section class="diag-section"><div class="diag-section-head"><h3>Почему такой результат</h3><span>Без вывода о подлинности модели</span></div><p class="diag-note">${context?"Пропущенная метка означает только то, что её нет в конкретном ответе. Причина может быть в потере контекста, ошибке следования инструкции или случайной вариативности.":"Точный расход зависит от токенизатора и скрытых служебных инструкций провайдера. Поэтому показаны оба числа и их разница, без автоматического обвинения в неверном списании."}</p></section>${diagRequestCards(trace,r.test)}${diagRawRows(r.rows)}</div>`;
+}
+
+function renderDiagnostic(r){
+  if(r.error) return `<div class="diag-stack"><div class="diag-error">${esc(r.error)}</div>${diagRequestCards(r.trace,r.test)}</div>`;
+  if(r.test==="dubias"&&r.analysis) return diagDubias(r);
+  if((r.test==="context"||r.test==="billing")&&r.trace) return diagRelay(r);
+  return `<pre class="diag-code">${esc((r.rows||[]).join("\n")||"Нет данных")}</pre>`;
+}
+
 $("#diagRun").onclick=async()=>{
   const out=$("#diagOutput"), btn=$("#diagRun"), c=cfg(), test=$("#diagTest").value;
   out.classList.remove("bad");
-  if(mode!=="api" || !c.model || !c.base_url){out.textContent="Настройте API и выберите модель.";return}
-  const title=$("#diagTest").selectedOptions[0].textContent+" · "+c.model+"\n";
-  btn.disabled=true;out.textContent=title+"Проверка…";
+  if(mode!=="api" || !c.model || !c.base_url){out.innerHTML='<div class="diag-error">Настройте API и выберите модель.</div>';return}
+  const title=diagTestName(test)+" · "+c.model;
+  btn.disabled=true;out.innerHTML=`<div class="diag-loading"><b>${esc(title)}</b><p>Выполняются запросы к API. После ответа здесь появятся точные тела запросов и пошаговое сравнение</p><div class="diag-loading-line"><i></i></div></div>`;
   try{
     const r=await api("/api/diagnostics",{test,model:c.model,key:c.key,base_url:c.base_url,provider:$("#diagFormat").value,size:+$("#diagSize").value});
     out.classList.toggle("bad",!!r.error);
-    out.textContent=title+(r.error||r.rows.join("\n"));
-  }catch{out.textContent=title+"Нет связи с приложением."}
+    out.innerHTML=renderDiagnostic(r);
+  }catch{out.innerHTML='<div class="diag-error">Нет связи с приложением.</div>'}
   finally{btn.disabled=false}
 };
 

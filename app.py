@@ -43,7 +43,7 @@ def env_info():
             "ffmpeg": bool(bench.FFMPEG and bench.FFPROBE),
             "categories": sorted({t["cat"] for t in bench.TASKS} | {"context"}),
             "tiktoken": bool(verify.builtin_refs()), "platform": PLATFORM,
-            "supports_cli": PLATFORM != "android", "version": "1.3.4"}
+            "supports_cli": PLATFORM != "android", "version": "1.3.5"}
 
 
 def check_key(cfg):
